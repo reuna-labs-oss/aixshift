@@ -1,0 +1,12 @@
+# Only the controller runs on Linux: the lab has no volume group there.
+controller: {replicaCount: 1}
+webhook: {certManager: false, secretName: topolvm-mutatingwebhook}
+lvmd: {nodeSelector: {lab.invalid/volume-group: "true"}}
+node: {nodeSelector: {lab.invalid/volume-group: "true"}}
+storageClasses:
+- name: topolvm-aix
+  storageClass:
+    fsType: jfs2
+    volumeBindingMode: WaitForFirstConsumer
+    allowVolumeExpansion: true
+    additionalParameters: {"topolvm.io/device-class": aix}
