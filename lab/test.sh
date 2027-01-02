@@ -22,10 +22,10 @@ bad() { fails=$((fails + 1)); printf 'FAIL  %s\n' "$1"; [ -z "${2:-}" ] || print
 t() { local n=$1 o; shift; echo "## $n: $*" >>"$LOG"; if o=$("$@" 2>&1); then ok "$n"; else bad "$n" "$o"; fi; echo "$o" >>"$LOG"; }
 # has NAME TEXT COMMAND...: and its output must contain TEXT
 has() { local n=$1 w=$2 o; shift 2; echo "## $n: $*" >>"$LOG"; o=$("$@" 2>&1); echo "$o" >>"$LOG"; case $o in *"$w"*) ok "$n" ;; *) bad "$n" "no '$w' in: $o" ;; esac; }
-# refused NAME TEXT: the API server must refuse the Pod on stdin, and say TEXT
+# refused NAME TEXT [OPTION...]: the API server must refuse the Pod on stdin, and say TEXT
 refused() {
 	local o rc=0
-	o=$(kubectl -n lab-other apply -f - 2>&1) || rc=$?
+	o=$(kubectl -n lab-other "${@:3}" apply -f - 2>&1) || rc=$?
 	echo "## refused $1: $o" >>"$LOG"
 	case $rc:$o in 0:*) bad "refused: $1" "accepted: $o" ;; *"$2"*) ok "refused: $1" ;; *) bad "refused: $1" "$o" ;; esac
 }
@@ -119,7 +119,14 @@ refused "limits with aix-host" limits < <(pod limits aix-host ', hostNetwork: tr
 refused "root" "non-zero uid" < <(pod root aix-host ', hostNetwork: true' ', securityContext: {runAsUser: 0}')
 refused "privileged" rivileged < <(pod priv aix-host ', hostNetwork: true' ', securityContext: {privileged: true}')
 # The SCC does this, or else the Pod Security level of the namespace; not our policy.
-[ "$CLUSTER" != microshift ] || refused "hostPath" "hostPath volumes are not allowed" < <(pod hostpath aix-host ', hostNetwork: true, volumes: [{name: h, hostPath: {path: /etc}}]' ', volumeMounts: [{name: h, mountPath: /h}]')
+# Not for an administrator, who may use every SCC. So be a user of the project, and
+# see that the same Pod is accepted without the hostPath.
+if [ "$CLUSTER" = microshift ]; then
+	kubectl -n lab-other create rolebinding dev --clusterrole=edit --user=dev >>"$LOG" 2>&1
+	dev=(--as=dev --as-group=system:authenticated)
+	has "a user of the project may use aix-restricted" "openshift.io/scc: aix-restricted" kubectl -n lab-other "${dev[@]}" create --dry-run=server -o yaml -f <(pod plain aix-host ', hostNetwork: true' '')
+	refused "hostPath" "hostPath volumes are not allowed" "${dev[@]}" < <(pod hostpath aix-host ', hostNetwork: true, volumes: [{name: h, hostPath: {path: /etc}}]' ', volumeMounts: [{name: h, mountPath: /h}]')
+fi
 refused "aix-host without the host network" ostNetwork < <(pod nonet aix-host '' '')
 
 say "configuration"

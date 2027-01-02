@@ -3,10 +3,10 @@
 containerd             https://github.com/reuna-labs-oss/containerd-aix                567b6673bf8c6521315a17fc9d201a3dc9079325  aix-host-mode         v2.4.0-aix.0.1.0
 kubernetes-4.20        https://github.com/reuna-labs-oss/kubernetes-aix                b96ac9a1cdb7e0fed028e4ee4c66c9f9eec492cb  aix-port-4.20         v1.33.13
 kubernetes-5.0         https://github.com/reuna-labs-oss/kubernetes-aix                f20ce8fa1068b8482df6b4064e62175ce47d6f0c  aix-port-5.0-secctx   v1.36.7
-amco                   https://github.com/reuna-labs-oss/aix-machine-config-operator   f1d417b9b9669ebb94f386ba5c9869b239a85da5  byoh-onboarding       v0.1.0
+amco                   https://github.com/reuna-labs-oss/aix-machine-config-operator   1b36033c72b45d17dd8cfd21e32e77dac0567d40  byoh-onboarding       v0.1.1
 topolvm                https://github.com/reuna-labs-oss/topolvm-aix                   e695e59cdb6a6673f44581585e559edc300c5665  main                  0.43.0-aix.0.1.0
 buildah                https://github.com/reuna-labs-oss/buildah-aix                   d397771d6dde932cda432e30a2f8a966a8aaf176  main                  -
-csi-registrar          https://github.com/kubernetes-csi/node-driver-registrar         v2.18.0                                   v2.18.0               v2.18.0
+csi-registrar          https://github.com/kubernetes-csi/node-driver-registrar         v2.18.1                                   v2.18.1               v2.18.1
 # Not in the release, but checked with it:
 machine-config         https://github.com/reuna-labs-oss/machine-config-operator-aix   bbf7af7cb28e82052ecc73d0d7ecb4b38b6e6988  aix-port              -
 trivy                  https://github.com/reuna-labs-oss/trivy-aix                     0ef83940c1e55c6d4fb7bdac42100bfdc5cc9b54  main                  -

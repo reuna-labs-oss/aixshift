@@ -2,7 +2,7 @@
 
 AIX machines as worker nodes of an OpenShift cluster: AIX programs in containers, scheduled, configured and watched like the Linux ones. This repository holds the releases, says which versions of the parts belong together, and tests them together.
 
-> **Developer preview.** AIX nodes have run in a Kubernetes 1.36 cluster and with MicroShift 4.20, which has OpenShift's API server. They have not run in a full OpenShift cluster, on AIX 7.3, or on POWER hardware: everything was done with AIX 7.2 in an emulator. Do not use it for anything that matters. See [what was tested and what is missing](#state).
+> **Technology preview.** AIX nodes have run in a Kubernetes 1.36 cluster, in a GKE cluster, and with MicroShift 4.20, which has OpenShift's API server. They have not run in a full OpenShift cluster, on AIX 7.3, or on POWER hardware: everything was done with AIX 7.2 in an emulator. Do not use it for anything that matters. See [what was tested and what is missing](#state).
 
 ## Parts
 
@@ -30,9 +30,9 @@ You need a cluster, an AIX 7.2 TL4 or later system with root access and about 8 
 2. Put the image into a registry that the cluster can pull from, and its name into the manifests:
 
    ```console
-   $ tar -xzf aixshift-v0.1.0-cluster.tar.gz && mv aixshift-v0.1.0-cluster cluster
-   $ cluster/image.sh push aixshift-v0.1.0-amco-image.tar registry.example.com/me/amco:v0.1.0
-   $ sed -i 's|ghcr.io/reuna-labs-oss/aix-machine-config-operator:v0.1.0|registry.example.com/me/amco:v0.1.0|' cluster/manifests/*.yaml
+   $ tar -xzf aixshift-v0.1.1-cluster.tar.gz && mv aixshift-v0.1.1-cluster cluster
+   $ cluster/image.sh push aixshift-v0.1.1-amco-image.tar registry.example.com/me/amco:v0.1.1
+   $ sed -i 's|ghcr.io/reuna-labs-oss/aix-machine-config-operator:v0.1.1|registry.example.com/me/amco:v0.1.1|' cluster/manifests/*.yaml
    $ oc apply -f cluster/manifests/00-namespace.yaml -f cluster/manifests/01-crd.yaml
    $ oc apply -f cluster/manifests/
    ```
@@ -55,6 +55,8 @@ Each release is installed from its own archives on AIX 7.2 TL4 in an emulator, a
 | TopoLVM volumes: create, reuse, grow, delete | tested | tested |
 | Pod in a WPAR, with limits | tested | tested |
 | Reboot of the node | tested | tested |
+
+Development versions also joined a GKE cluster, from a small cloud VM: [what worked there](https://github.com/reuna-labs-oss/aix-machine-config-operator/blob/byoh-onboarding/docs/openshift-compatibility.md). A Pod in a WPAR did not start on it in 15 minutes.
 
 Never tested: a full OpenShift cluster with its operators, OVN-Kubernetes, monitoring and internal registry; AIX 7.3; POWER hardware; more than one AIX node; load.
 
