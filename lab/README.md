@@ -50,7 +50,7 @@ For the cluster the node has the address 172.31.77.15. A small container has tha
 
 ## In Google Cloud instead
 
-`online.sh` runs the AIX machine on a small Debian 13 virtual machine, and `gke.sh` puts AMCO into a GKE cluster in the same network. Nothing of AIX runs on your computer then. An `e2-medium` with a standard disk was enough to join and for one Pod at a time, but it is slow: AIX took six minutes to start, a container in `aix-host` one to three, and a Pod in a WPAR more than ten.
+`online.sh` runs the AIX machine on a small Debian 13 virtual machine, and `gke.sh` puts AMCO into a GKE cluster in the same network. Nothing of AIX runs on your computer then. An `e2-medium` with a standard disk was enough to join and for one Pod at a time, but it is slow: AIX took six minutes to start, a container in `aix-host` one to three. A Pod in a WPAR was not up after 15, when the kubelet gave up; `test.sh` ends with that failure there.
 
 ```console
 $ export NODE=aixprod01 ALLOW=10.0.0.0/20        # the name of the VM; the range of the nodes and the API server
