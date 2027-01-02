@@ -32,9 +32,9 @@ while :; do
 	rm -f console.sock qmp.sock events.sock
 	touch console.log
 	echo "$(date +%T) starting"
-	qemu-system-ppc64 -name aix -accel tcg -cpu "${AIXVM_CPU:-POWER8}" -m "${AIXVM_MEM:-4096}" -smp 1 \
+	qemu-system-ppc64 -name aix -accel "tcg${AIXVM_TB:+,tb-size=$AIXVM_TB}" -cpu "${AIXVM_CPU:-POWER8}" -m "${AIXVM_MEM:-4096}" -smp 1 \
 		-M pseries,graphics=off,cap-cfpc=broken,cap-sbbc=broken,cap-ibs=broken,cap-ccf-assist=off \
-		-display none -netdev hubport,id=net0,hubid=0 -device spapr-vlan,netdev=net0 -monitor none -action reboot=shutdown \
+		-display none -vga none -netdev hubport,id=net0,hubid=0 -device spapr-vlan,netdev=net0 -monitor none -action reboot=shutdown \
 		-device virtio-scsi-pci,id=scsi0 \
 		-drive file=hdisk0.qcow2,if=none,id=hd0,format=qcow2,cache=writeback,discard=unmap \
 		-device scsi-hd,bus=scsi0.0,drive=hd0,scsi-id=0 "${cd_args[@]}" \

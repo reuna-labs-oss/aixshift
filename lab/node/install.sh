@@ -32,7 +32,7 @@ join)
 	./install-kubelet.sh -b ./kubelet-$KUBELET -k ./bootstrap-kubeconfig -i "$NODE_IP" || exit 1
 	;;
 proxy) # needs the certificate that the kubelet gets when it joins
-	cd node && ./install-service-proxy.sh || exit 1
+	cd node && ./install-service-proxy.sh $PROXY_ARGS || exit 1
 	;;
 template)
 	# It takes long, and is good until the next update of AIX.
@@ -46,7 +46,7 @@ topolvm)
 	;;
 leave)
 	cd node || exit 1
-	(cd topolvm; ./install-topolvm.sh -u)
+	lssrc -s topolvm-node >/dev/null 2>&1 && (cd topolvm; ./install-topolvm.sh -u)
 	./install-service-proxy.sh -u; ./install-kubelet.sh -u; ./install-agent.sh -u; ./install-containerd.sh -u
 	cd $D; rm -rf node
 	lssrc -a | grep -E "containerd|kubelet|amco|aix-service|topolvm" && exit 1

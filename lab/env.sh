@@ -6,7 +6,8 @@ AIXVM=${AIXVM:-$HOME/aix-vm}            # disk images, sockets and logs of the A
 
 NODE=${NODE:-aixprod01}                 # the AIX node. It gets its name from here.
 NET=172.31.77                           # of the Docker network
-NODE_IP=$NET.15
+VM_IP=$NET.15                           # of AIX, on the private link to QEMU
+NODE_IP=${NODE_IP:-$VM_IP}              # of the node, for the cluster; see online.sh
 CP_IP=$NET.2                            # the control plane
 CP=aixshift-lab                         # its container
 REGISTRY=$CP_IP:31500                   # in the cluster; 127.0.0.1:31500 from here
@@ -17,7 +18,8 @@ REGISTRY=$CP_IP:31500                   # in the cluster; 127.0.0.1:31500 from h
 export KUBECONFIG=$STATE/kubeconfig     # never the one of your real clusters
 export PATH=$STATE/bin:$PATH
 mkdir -p "$STATE/bin"
-CLUSTER=$(cat "$STATE/cluster" 2>/dev/null || true) # kind or microshift
+CLUSTER=$(cat "$STATE/cluster" 2>/dev/null || true) # kind, microshift or gke
+[ "$CLUSTER" != gke ] || REGISTRY=127.0.0.1:31500 # only a name: gke.sh brings the image
 
 say() { printf '\n== %s\n' "$*"; }
 die() { echo "$*" >&2; exit 1; }

@@ -48,6 +48,27 @@ The AIX machine cannot reach the network or the internet. Its card leads only to
 
 For the cluster the node has the address 172.31.77.15. A small container has that address and passes the ports of the kubelet and the test application on to the machine.
 
+## In Google Cloud instead
+
+`online.sh` runs the AIX machine on a small Debian 13 virtual machine, and `gke.sh` puts AMCO into a GKE cluster in the same network. Nothing of AIX runs on your computer then. An `e2-medium` with a standard disk was enough to join and for one Pod at a time, but it is slow: AIX took six minutes to start, a container in `aix-host` one to three, and a Pod in a WPAR more than ten.
+
+```console
+$ export NODE=aixprod01 ALLOW=10.0.0.0/20        # the name of the VM; the range of the nodes and the API server
+$ ./online.sh setup me@VM-ADDRESS                # then copy hdisk0.qcow2 and spare1.qcow2 to ~/aix-vm there
+$ ./online.sh up me@VM-ADDRESS
+$ echo gke >~/.cache/aixshift-lab/cluster        # and a kubeconfig of the cluster beside it, as `kubeconfig`
+$ export NODE_IP=10.0.0.15                       # the internal address of the VM
+$ ./gke.sh up && ./node.sh join && KEEP=1 ./test.sh
+$ ./node.sh leave; ./gke.sh down; ./online.sh down me@VM-ADDRESS
+```
+
+- The Node must have the name of the VM, and its internal address. Google's controllers know a node by these: they approve its serving certificate, and keep the Node while it is not ready.
+- The VM needs the network tag of the cluster's nodes, so that the firewall lets Pods reach it. It needs no service account.
+- `setup` lets AIX connect to `ALLOW` only, not to the internet or the metadata server.
+- The cluster needs OpenShift's custom resource definitions and a `ControllerConfig`, `Image` and `Infrastructure` object. `gke.sh` does not make them, and changes no object that it finds.
+- There is no TopoLVM there, no Route and no SCC.
+- Make the VM's disk from your own AIX installation, and never make a public image of it.
+
 ## What the clusters are not
 
 | | kind | MicroShift 4.20 |

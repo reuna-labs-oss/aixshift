@@ -13,6 +13,7 @@ set -uo pipefail
 [ -n "$CLUSTER" ] || die "no cluster; first: cluster.sh up"
 LOG=$STATE/test.log
 fails=0 passes=0
+[ "$CLUSTER" = gke ] && slow=4 || slow=1 # the small VM of online.sh takes its time
 [ "${1:-}" = reboot ] || : >"$LOG"
 k() { kubectl -n lab "$@"; }
 ok() { passes=$((passes + 1)); printf 'ok    %s\n' "$1"; }
@@ -22,7 +23,12 @@ t() { local n=$1 o; shift; echo "## $n: $*" >>"$LOG"; if o=$("$@" 2>&1); then ok
 # has NAME TEXT COMMAND...: and its output must contain TEXT
 has() { local n=$1 w=$2 o; shift 2; echo "## $n: $*" >>"$LOG"; o=$("$@" 2>&1); echo "$o" >>"$LOG"; case $o in *"$w"*) ok "$n" ;; *) bad "$n" "no '$w' in: $o" ;; esac; }
 # refused NAME TEXT: the API server must refuse the Pod on stdin, and say TEXT
-refused() { local o; o=$(kubectl -n lab-other apply -f - 2>&1); echo "## refused $1: $o" >>"$LOG"; case $o in *"$2"*) ok "refused: $1" ;; *) bad "refused: $1" "$o" ;; esac; }
+refused() {
+	local o rc=0
+	o=$(kubectl -n lab-other apply -f - 2>&1) || rc=$?
+	echo "## refused $1: $o" >>"$LOG"
+	case $rc:$o in 0:*) bad "refused: $1" "accepted: $o" ;; *"$2"*) ok "refused: $1" ;; *) bad "refused: $1" "$o" ;; esac
+}
 app() { k exec probe -- curl -s -m 15 "http://app.lab.svc.cluster.local/$1"; }
 
 if [ "${1:-}" = reboot ]; then
@@ -112,7 +118,8 @@ pod() { # NAME CLASS POD-FIELDS CONTAINER-FIELDS
 refused "limits with aix-host" limits < <(pod limits aix-host ', hostNetwork: true' ', resources: {limits: {cpu: 500m, memory: 256Mi}}')
 refused "root" "non-zero uid" < <(pod root aix-host ', hostNetwork: true' ', securityContext: {runAsUser: 0}')
 refused "privileged" rivileged < <(pod priv aix-host ', hostNetwork: true' ', securityContext: {privileged: true}')
-refused "hostPath" ost < <(pod hostpath aix-host ', hostNetwork: true, volumes: [{name: h, hostPath: {path: /etc}}]' ', volumeMounts: [{name: h, mountPath: /h}]')
+# The SCC does this, or else the Pod Security level of the namespace; not our policy.
+[ "$CLUSTER" != microshift ] || refused "hostPath" "hostPath volumes are not allowed" < <(pod hostpath aix-host ', hostNetwork: true, volumes: [{name: h, hostPath: {path: /etc}}]' ', volumeMounts: [{name: h, mountPath: /h}]')
 refused "aix-host without the host network" ostNetwork < <(pod nonet aix-host '' '')
 
 say "configuration"
@@ -128,8 +135,9 @@ YAML
 t "KubeletConfig reaches the kubelet" try 180 cfg
 t "pool is Updated again" try 120 updated
 kubectl delete kubeletconfig lab >>"$LOG" 2>&1
-t "app survived it" k rollout status deploy/app --timeout=120s
+t "app survived it" k rollout status deploy/app --timeout=$((slow * 120))s
 
+if [ "$CLUSTER" != gke ]; then # see gke.sh
 say "storage"
 has "TopoLVM is registered" topolvm.io try 60 kubectl get csinode "$NODE" -o jsonpath='{.spec.drivers[*].name}'
 sed "s#@IMAGE@#$REGISTRY/test/app:aix#; s#@USER@#$user#; s#@GID@#$uid#" "$LAB/cluster/db.yaml" | k apply -f - >>"$LOG" 2>&1
@@ -141,13 +149,14 @@ has "has the data" kept k exec deploy/db -- /usr/bin/cat /data/f
 k patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"512Mi"}}}}' >>"$LOG" 2>&1
 grown() { [ "$(k get pvc data -o jsonpath='{.status.capacity.storage}')" = 512Mi ] && k exec deploy/db -- /usr/bin/df -m /data | awk 'END {exit !($2 >= 500)}'; }
 t "grows while in use" try 180 grown
+fi
 
 say "WPAR"
 pod wpar aix-wpar ', hostNetwork: true, dnsPolicy: ClusterFirstWithHostNet' ', resources: {limits: {cpu: 500m, memory: 256Mi}}' | k apply -f - >>"$LOG" 2>&1
-t "Pod in a WPAR" k wait pod/wpar --for=condition=Ready --timeout=300s
+t "Pod in a WPAR" k wait pod/wpar --for=condition=Ready --timeout=$((slow * 300))s
 wpar() { [ "$(k exec wpar -- /usr/bin/uname -W)" -gt 0 ]; }
 t "it is one" wpar
-t "delete" k delete pod wpar --timeout=120s
+t "delete" k delete pod wpar --timeout=$((slow * 120))s
 
 if [ "${KEEP:-}" != 1 ]; then
 	say "clean up"
