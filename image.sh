@@ -21,6 +21,10 @@ push)
 		t=$(mktemp -d)
 		trap 'rm -rf "$t"' EXIT
 		tar -xf "$2" -C "$t"
+		# index.json only points to the list of the four images. crane would push it
+		# as a list of its own, in which no platform is found. So push the list.
+		d=$(sed -n 's/.*"digest": *"sha256:\([0-9a-f]*\)".*/\1/p' "$t/index.json" | head -1)
+		cp "$t/blobs/sha256/$d" "$t/index.json"
 		crane push --index "$t" "$3"
 	fi
 	;;
